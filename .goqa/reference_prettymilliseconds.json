@@ -1,0 +1,30 @@
+{
+  "Repository": "sindresorhus/pretty-ms",
+  "Revision": "a0410bb189906b25000fc118ce06ba84c07971c6",
+  "SPDX": "MIT",
+  "Document": "readme.md",
+  "Blob": "a565ac6b259b7d4c330e6b5a36d886f1b1518317",
+  "Name": "prettyMilliseconds",
+  "Rows": [
+    {
+      "In": "1337000000",
+      "Out": "15d 11h 23m 20s"
+    },
+    {
+      "In": "1337",
+      "Out": "1.3s"
+    },
+    {
+      "In": "133",
+      "Out": "133ms"
+    },
+    {
+      "In": "3670",
+      "Out": "3.6s"
+    },
+    {
+      "In": "5230",
+      "Out": "5.2s"
+    }
+  ]
+}
