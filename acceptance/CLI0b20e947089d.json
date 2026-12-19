@@ -1,0 +1,94 @@
+{
+  "surface": "cli",
+  "dir": "hello",
+  "files": [
+    "hello/hello.go"
+  ],
+  "cases": [
+    {
+      "id": "R1",
+      "kind": "change",
+      "args": [
+        "-lower",
+        "-g",
+        "HELLO",
+        "Ada"
+      ],
+      "exit": 0,
+      "stdout": "hello, ada!\n",
+      "stderr": "",
+      "behavior": "CLI [\"-lower\",\"-g\",\"HELLO\",\"Ada\"] expects stdout \"hello, ada!\\n\" and exit 0"
+    },
+    {
+      "id": "R2",
+      "kind": "change",
+      "args": [
+        "-lower",
+        "-r",
+        "-g",
+        "HÉY",
+        "Åsa"
+      ],
+      "exit": 0,
+      "stdout": "yéh, aså!\n",
+      "stderr": "",
+      "behavior": "CLI [\"-lower\",\"-r\",\"-g\",\"HÉY\",\"Åsa\"] expects stdout \"yéh, aså!\\n\" and exit 0"
+    },
+    {
+      "id": "R3",
+      "kind": "boundary",
+      "args": [
+        "-lower"
+      ],
+      "exit": 0,
+      "stdout": "hello, world!\n",
+      "stderr": "",
+      "behavior": "CLI [\"-lower\"] expects stdout \"hello, world!\\n\" and exit 0"
+    },
+    {
+      "id": "R4",
+      "kind": "error",
+      "args": [
+        "-lower",
+        ""
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "hello: invalid name \"\"\n",
+      "behavior": "CLI [\"-lower\",\"\"] expects stderr \"hello: invalid name \\\"\\\"\\n\" and exit 1"
+    },
+    {
+      "id": "R5",
+      "kind": "regression",
+      "args": [],
+      "exit": 0,
+      "stdout": "Hello, world!\n",
+      "stderr": "",
+      "behavior": "CLI [] expects stdout \"Hello, world!\\n\" and exit 0"
+    },
+    {
+      "id": "R6",
+      "kind": "regression",
+      "args": [
+        "-r",
+        "Go"
+      ],
+      "exit": 0,
+      "stdout": "olleH, oG!\n",
+      "stderr": "",
+      "behavior": "CLI [\"-r\",\"Go\"] expects stdout \"olleH, oG!\\n\" and exit 0"
+    },
+    {
+      "id": "R7",
+      "kind": "regression",
+      "args": [
+        "Ada"
+      ],
+      "exit": 0,
+      "stdout": "Hello, Ada!\n",
+      "stderr": "",
+      "behavior": "CLI [\"Ada\"] expects stdout \"Hello, Ada!\\n\" and exit 0"
+    }
+  ],
+  "request": "Add a -lower flag to the hello CLI using only the Go standard library and existing packages. Import \"strings\" from the standard library. Declare lowerFlag using flag.Bool with name \"lower\" and default false beside reverseFlag. Preserve every original flag, validation, message and default. After validation take a local copy of the greeting string as greetingText. When lowerFlag is true, assign strings.ToLower(greetingText) to greetingText and strings.ToLower(name) to name inside the same block. Both assignments are conditional. When the flag is false, preserve both strings exactly, including case. Only the original -r branch reverses those strings. Keep both print statements using the local greetingText. Preserve the existing flag pointers. Use the existing reverse.String function. No external packages.\nCheck these seven examples through the actual CLI. Each printed message ends with one newline, the other stream stays empty, and successful commands exit 0.\nChange: [\"-lower\",\"-g\",\"HELLO\",\"Ada\"] prints hello, ada!\nChange: [\"-lower\",\"-r\",\"-g\",\"HÉY\",\"Åsa\"] prints yéh, aså!\nBoundary: [\"-lower\"] prints hello, world!\nError: [\"-lower\",\"\"] exits 1 and prints hello: invalid name \"\" on stderr.\nRegression: [] prints Hello, world!\nRegression: [\"-r\",\"Go\"] prints olleH, oG!\nRegression: [\"Ada\"] prints Hello, Ada!"
+}
