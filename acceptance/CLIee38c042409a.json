@@ -1,0 +1,71 @@
+{
+  "surface": "cli",
+  "dir": "hello",
+  "files": [
+    "hello/hello.go"
+  ],
+  "cases": [
+    {
+      "id": "R1",
+      "kind": "change",
+      "behavior": "Lowercase greeting and name with -lower",
+      "args": [
+        "-lower",
+        "-g",
+        "HELLO",
+        "Ada"
+      ],
+      "stdout": "hello, ada!\n",
+      "stderr": "",
+      "exit": 0
+    },
+    {
+      "id": "R2",
+      "kind": "change",
+      "behavior": "Lowercase greeting and name with -lower and reverse",
+      "args": [
+        "-lower",
+        "-r",
+        "-g",
+        "HÉY",
+        "Åsa"
+      ],
+      "stdout": "yéh, aså!\n",
+      "stderr": "",
+      "exit": 0
+    },
+    {
+      "id": "R3",
+      "kind": "boundary",
+      "behavior": "Lowercase with -lower but no other flags",
+      "args": [
+        "-lower"
+      ],
+      "stdout": "hello, world!\n",
+      "stderr": "",
+      "exit": 0
+    },
+    {
+      "id": "R4",
+      "kind": "error",
+      "behavior": "Invalid name with -lower",
+      "args": [
+        "-lower",
+        ""
+      ],
+      "stdout": "",
+      "stderr": "hello: invalid name \"\"\n",
+      "exit": 1
+    },
+    {
+      "id": "R5",
+      "kind": "regression",
+      "behavior": "Original behavior with no flags",
+      "args": [],
+      "stdout": "Hello, world!\n",
+      "stderr": "",
+      "exit": 0
+    }
+  ],
+  "request": "Add a -lower flag to the hello CLI. Lowercase both greeting and name with Unicode support before applying -r. Keep other behavior unchanged. Use Go's standard strings.ToLower. Keep existing flag definitions intact. After validation, copy the value of the greeting flag into a new local string called greetingText. Never assign to the greeting pointer. If -lower is set, convert greetingText and name to lowercase. Use greetingText in both existing print statements. Retain the original reverse behavior, usage and error messages.\nCheck these five examples through the actual CLI. Each printed message ends with one newline, the other stream stays empty, and successful commands exit 0.\nChange: [\"-lower\",\"-g\",\"HELLO\",\"Ada\"] prints hello, ada!\nChange: [\"-lower\",\"-r\",\"-g\",\"HÉY\",\"Åsa\"] prints yéh, aså!\nBoundary: [\"-lower\"] prints hello, world!\nError: [\"-lower\",\"\"] exits 1 and prints hello: invalid name \"\" on stderr.\nRegression: [] prints Hello, world!"
+}
