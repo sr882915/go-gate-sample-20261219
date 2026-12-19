@@ -28,6 +28,7 @@ import (
 	"os"
 
 	"golang.org/x/example/hello/reverse"
+	"strings"
 )
 
 func usage() {
@@ -39,6 +40,7 @@ func usage() {
 var (
 	greeting    = flag.String("g", "Hello", "Greet with `greeting`")
 	reverseFlag = flag.Bool("r", false, "Greet in reverse")
+	lowerFlag   = flag.Bool("lower", false, "Lowercase the greeting and name")
 )
 
 func main() {
@@ -64,9 +66,17 @@ func main() {
 	}
 
 	// Run actual logic.
+	greetingText := *greeting
+	nameText := name
+
+	if *lowerFlag {
+		greetingText = strings.ToLower(greetingText)
+		nameText = strings.ToLower(nameText)
+	}
+
 	if *reverseFlag {
-		fmt.Printf("%s, %s!\n", reverse.String(*greeting), reverse.String(name))
+		fmt.Printf("%s, %s!\n", reverse.String(greetingText), reverse.String(nameText))
 		return
 	}
-	fmt.Printf("%s, %s!\n", *greeting, name)
+	fmt.Printf("%s, %s!\n", greetingText, nameText)
 }
