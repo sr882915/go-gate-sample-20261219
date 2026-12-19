@@ -1,0 +1,77 @@
+name: Go verified merge
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Go v4 - build vet race
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 'stable'
+          cache: false
+      - id: check
+        shell: bash
+        run: |
+          bash .github/go-gate/verify.sh quality
+          printf 'revision=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  behavior:
+    name: Go v4 - user flows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 'stable'
+          cache: false
+      - id: check
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          bash .github/go-gate/verify.sh behavior
+          printf 'revision=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  required:
+    name: Go v4 - merge decision
+    needs: [quality, behavior]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Require both jobs to succeed on the same revision
+        shell: bash
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          BEHAVIOR: ${{ needs.behavior.result }}
+          QUALITY_SHA: ${{ needs.quality.outputs.revision }}
+          BEHAVIOR_SHA: ${{ needs.behavior.outputs.revision }}
+        run: |
+          set -euo pipefail
+          test -n "$GITHUB_SHA"
+          test "$QUALITY" = success
+          test "$BEHAVIOR" = success
+          test "$QUALITY_SHA" = "$GITHUB_SHA"
+          test "$BEHAVIOR_SHA" = "$GITHUB_SHA"
+          printf 'All required Go checks passed on %s\n' "$GITHUB_SHA"
