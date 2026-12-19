@@ -68,7 +68,16 @@ run_modules() {
 }
 
 case "${1:-}" in
-  quality) run_modules "$root" quality ;;
+  quality)
+    run_modules "$root" quality
+    while IFS= read -r -d '' spec; do
+      [[ "$spec" =~ ^acceptance/[A-Z][a-zA-Z0-9]{1,55}\.json$ ]] || fail 'Unknown acceptance record.'
+      go run .github/go-gate/contract.go schema "$spec" > "$scratch/map"
+      while IFS=$'\t' read -r id kind test; do
+        awk -F '\t' -v t="$test" '$2==t{n++} END{exit n!=1}' "$scratch/quality.pass" || fail "Missing race-suite case $id $test."
+      done < "$scratch/map"
+    done < <(git ls-files -z -- 'acceptance/*')
+    ;;
   behavior)
     [[ ${BASE_SHA:-} =~ ^[0-9a-f]{40}$ ]] || fail 'Missing base commit.'
     git merge-base --is-ancestor "$BASE_SHA" "$GITHUB_SHA" || fail 'Invalid base revision.'
@@ -78,25 +87,67 @@ case "${1:-}" in
     comm -23 "$scratch/base.pass" "$scratch/candidate.pass" > "$scratch/lost"
     [[ ! -s "$scratch/lost" ]] || fail 'An existing user-flow test disappeared.'
     git diff --no-renames --name-only -z "$BASE_SHA" "$GITHUB_SHA" > "$scratch/changed"
-    prod=0
+    contracts=()
+    : > "$scratch/production"
     while IFS= read -r -d '' p; do
-      case "$p" in *_test.go) ;; *.go) prod=1 ;; esac
+      case "$p" in
+        acceptance/*)
+          [[ "$p" =~ ^acceptance/[A-Z][a-zA-Z0-9]{1,55}\.json$ && -f "$p" && ! -L "$p" && ! -e "$baseline/$p" && ! -L "$baseline/$p" ]] || fail 'Add a fresh contract. Existing acceptance records cannot be rewritten.'
+          contracts+=("$p") ;;
+        .github/go-gate/contract.go|*_test.go) ;;
+        *.go) printf '%s\0' "$p" >> "$scratch/production" ;;
+      esac
     done < "$scratch/changed"
-    if (( prod )); then
+    if [[ -s "$scratch/production" ]]; then
       comm -13 "$scratch/base.pass" "$scratch/candidate.pass" > "$scratch/new"
       [[ -s "$scratch/new" ]] || fail 'Production Go changes require a new passing TestUserFlow case.'
+      (( ${#contracts[@]} >= 1 )) || fail 'Missing acceptance contract for production change.'
+      go build -o "$scratch/contract" .github/go-gate/contract.go
+      : > "$scratch/declared"
+      : > "$scratch/all-tests"
+      for c in "${contracts[@]}"; do
+        "$scratch/contract" schema "$c" > "$scratch/${c##*/}.map"
+        jq -j '.files[] | ., "\u0000"' "$c" >> "$scratch/declared"
+        cut -f3 "$scratch/${c##*/}.map" >> "$scratch/all-tests"
+        "$scratch/contract" green "$c"
+      done
+      sort -zu "$scratch/production" > "$scratch/actual"
+      sort -zu "$scratch/declared" > "$scratch/expected"
+      cmp -s "$scratch/actual" "$scratch/expected" || fail 'Declared production paths do not match the actual change.'
+      sort "$scratch/all-tests" | uniq -d > "$scratch/duplicates"
+      [[ ! -s "$scratch/duplicates" ]] || fail 'Ambiguous test mapping across contracts.'
       git diff --no-renames --binary "$BASE_SHA" "$GITHUB_SHA" -- '*_test.go' > "$scratch/test.patch"
       [[ -s "$scratch/test.patch" ]] || fail 'No Go test change to replay.'
       git -C "$baseline" apply --index "$scratch/test.patch"
       run_modules "$baseline" red
-      [[ -s "$scratch/red-exits" ]] || fail 'The new tests did not fail on the old implementation.'
+      [[ -s "$scratch/red-exits" ]] || fail 'No behavioral failure against the base.'
       comm -12 "$scratch/red.fail" "$scratch/red.run" > "$scratch/ran-failed"
       comm -12 "$scratch/new" "$scratch/ran-failed" > "$scratch/proved"
-      [[ -s "$scratch/proved" ]] || fail 'No new flow failed on the base and passed on the candidate.'
       comm -23 "$scratch/red.fail" "$scratch/proved" > "$scratch/unrelated"
       [[ ! -s "$scratch/unrelated" ]] || fail 'Unexpected prior flow failed during replay.'
-      printf 'Failure on base and success on candidate confirmed for\n'
-      cat "$scratch/proved"
+      for c in "${contracts[@]}"; do
+        mkdir -p "$baseline/acceptance"
+        [[ ! -L "$baseline/acceptance" ]] || fail 'Unexpected base acceptance link.'
+        cp -- "$c" "$baseline/$c"
+        (cd "$baseline" && "$scratch/contract" red "$c")
+        while IFS=$'\t' read -r id kind test; do
+          key=$(awk -F '\t' -v t="$test" '$2==t' "$scratch/new")
+          [[ -n "$key" && "$key" != *$'\n'* ]] || fail "Expected exactly one new passing case for $id $test."
+          grep -Fqx -- "$key" "$scratch/red.run" || fail "No prior execution of $test."
+          if grep -Fqx -- "$key" "$scratch/proved"; then
+            old=fail
+          elif grep -Fqx -- "$key" "$scratch/red.pass"; then
+            old=pass
+          else
+            fail "No baseline result for $test."
+          fi
+          [[ "$kind" != change || "$old" == fail ]] || fail "Change requirement $id did not fail on the old implementation."
+          [[ "$kind" != regression || "$old" == pass ]] || fail "Regression $id failed on the old implementation."
+          printf 'REQUIREMENT %s %s %s %s base=%s candidate=pass revision=%s\n' "$c" "$id" "$kind" "$test" "$old" "$GITHUB_SHA"
+        done < "$scratch/${c##*/}.map"
+      done
+    elif (( ${#contracts[@]} )); then
+      fail 'No production change for the new acceptance contract.'
     fi
     ;;
   *) fail 'Expected quality or behavior.' ;;
