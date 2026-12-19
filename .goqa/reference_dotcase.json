@@ -1,0 +1,26 @@
+{
+  "Repository": "stdlib-js/string-dotcase",
+  "Revision": "781f1a8524ca8044755e7ee178871c63bd9559e4",
+  "SPDX": "Apache-2.0",
+  "Document": "README.md",
+  "Blob": "b06b9a1e8e5ae467d0eee2374b11ea85327ec01f",
+  "Name": "dotcase",
+  "Rows": [
+    {
+      "In": "foo bar",
+      "Out": "foo.bar"
+    },
+    {
+      "In": "IS_MOBILE",
+      "Out": "is.mobile"
+    },
+    {
+      "In": "Hello World!",
+      "Out": "hello.world"
+    },
+    {
+      "In": "--foo-bar--",
+      "Out": "foo.bar"
+    }
+  ]
+}
