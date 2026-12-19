@@ -1,0 +1,8 @@
+# Go verified merges v4. Keep these rules at the end of the active CODEOWNERS file.
+/.github/    @sr882915
+/.omp/       @sr882915
+*_test.go    @sr882915
+go.mod       @sr882915
+go.sum       @sr882915
+go.work      @sr882915
+go.work.sum  @sr882915
