@@ -58,7 +58,11 @@ func Apply(name, s string) (string, int) {
 	default:
 		return "", 400
 	}
-	return e.fn(s), 200
+	out := e.fn(s)
+	if out == "" {
+		return "", 400
+	}
+	return out, 200
 }
 
 // Pure display operations, with no I/O or callbacks.
