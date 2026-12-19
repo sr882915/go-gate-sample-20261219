@@ -1,0 +1,108 @@
+name: Go QA v8
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Go QA v8 - build vet race
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.6'
+          cache: false
+      - id: check
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          [[ $BASE_SHA =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          src="$RUNNER_TEMP/qa-v8.go"
+          if [[ -n "$(git ls-tree "$BASE_SHA" -- .goqa/check.go)" ]]; then
+            git show "$BASE_SHA:.goqa/check.go" > "$src"
+          else
+            echo "Bootstrap run. Review verifier before enabling the ruleset."
+            cp .goqa/check.go "$src"
+          fi
+          cmp -s "$src" .goqa/check.go || { echo 'Verifier differs from base'; exit 1; }
+          export GOENV=off GOTOOLCHAIN=local GOFLAGS='' GOWORK=off
+          (cd "$RUNNER_TEMP" && go build -o ./qa-v8 ./qa-v8.go)
+          "$RUNNER_TEMP/qa-v8" quality "$BASE_SHA"
+          printf 'revision=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  behavior:
+    name: Go QA v8 - integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.6'
+          cache: false
+      - id: check
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          [[ $BASE_SHA =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          src="$RUNNER_TEMP/qa-v8.go"
+          if [[ -n "$(git ls-tree "$BASE_SHA" -- .goqa/check.go)" ]]; then
+            git show "$BASE_SHA:.goqa/check.go" > "$src"
+          else
+            echo "Bootstrap run. Review verifier before enabling the ruleset."
+            cp .goqa/check.go "$src"
+          fi
+          cmp -s "$src" .goqa/check.go || { echo 'Verifier differs from base'; exit 1; }
+          export GOENV=off GOTOOLCHAIN=local GOFLAGS='' GOWORK=off
+          (cd "$RUNNER_TEMP" && go build -o ./qa-v8 ./qa-v8.go)
+          "$RUNNER_TEMP/qa-v8" integration "$BASE_SHA"
+          printf 'revision=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  required:
+    name: Go QA v8 - merge decision
+    needs: [quality, behavior]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Require both jobs to succeed on the same revision
+        shell: bash
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          BEHAVIOR: ${{ needs.behavior.result }}
+          QUALITY_SHA: ${{ needs.quality.outputs.revision }}
+          BEHAVIOR_SHA: ${{ needs.behavior.outputs.revision }}
+        run: |
+          set -euo pipefail
+          test -n "$GITHUB_SHA"
+          test "$QUALITY" = success
+          test "$BEHAVIOR" = success
+          test "$QUALITY_SHA" = "$GITHUB_SHA"
+          test "$BEHAVIOR_SHA" = "$GITHUB_SHA"
+          printf 'All required Go checks passed on %s\n' "$GITHUB_SHA"

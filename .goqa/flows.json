@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "plain-plain",
+      "kind": "happy",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportPlain",
+      "covers": [
+        "."
+      ],
+      "expect": "Display a basic invoice field over HTTP"
+    },
+    {
+      "id": "plain-missing",
+      "kind": "error",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportMissing",
+      "covers": [
+        "."
+      ],
+      "expect": "Return 404 for an unknown format"
+    },
+    {
+      "id": "plain-limit",
+      "kind": "boundary",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportLimit",
+      "covers": [
+        "."
+      ],
+      "expect": "Accept a field with exactly 120 bytes"
+    },
+    {
+      "id": "plain-unicode",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportUnicode",
+      "covers": [
+        "."
+      ],
+      "expect": "Preserve Unicode invoice text and plus signs"
+    }
+  ]
+}
