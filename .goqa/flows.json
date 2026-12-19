@@ -43,6 +43,28 @@
         "."
       ],
       "expect": "Preserve Unicode invoice text and plus signs"
+    },
+    {
+      "id": "display-intcomma",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportV8intcomma",
+      "covers": [
+        "."
+      ],
+      "expect": "Insert comma separators every three digits. Keep an optional minus sign."
+    },
+    {
+      "id": "display-intcomma-043a718774",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportV8intcommaRegression043a718774",
+      "covers": [
+        "."
+      ],
+      "expect": "Insert comma separators every three digits. Keep an optional minus sign."
     }
   ]
 }
