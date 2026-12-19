@@ -43,6 +43,28 @@
         "."
       ],
       "expect": "Preserve Unicode invoice text and plus signs"
+    },
+    {
+      "id": "display-dotcase",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportV9dotcase",
+      "covers": [
+        "."
+      ],
+      "expect": "Check the published dotcase business examples through the real application"
+    },
+    {
+      "id": "display-dotcase-e0676ccecb",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportV9dotcaseRegressione0676ccecb",
+      "covers": [
+        "."
+      ],
+      "expect": "Check the published dotcase business examples through the real application"
     }
   ]
 }
