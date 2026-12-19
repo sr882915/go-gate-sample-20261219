@@ -1,0 +1,13 @@
+{
+  "request": "Add a -lower flag to hello. Lowercase the greeting and name with Unicode support before reversing them if -r is used. Keep the current default greeting and empty-name error.",
+  "surface": "cli",
+  "dir": "hello",
+  "files": ["hello/hello.go"],
+  "cases": [
+    {"id":"R1","kind":"change","behavior":"Lowercase custom greeting and name","args":["-lower","-g","HELLO","Ada"],"stdout":"hello, ada!\n","stderr":"","exit":0},
+    {"id":"R2","kind":"change","behavior":"Lowercase Unicode characters before reversing","args":["-lower","-r","-g","HÉY","Åsa"],"stdout":"yéh, aså!\n","stderr":"","exit":0},
+    {"id":"R3","kind":"boundary","behavior":"Omitted name uses world","args":["-lower"],"stdout":"hello, world!\n","stderr":"","exit":0},
+    {"id":"R4","kind":"error","behavior":"Reject an explicitly empty name","args":["-lower",""],"stdout":"","stderr":"hello: invalid name \"\"\n","exit":1},
+    {"id":"R5","kind":"regression","behavior":"Old greeting is unchanged without the flag","args":[],"stdout":"Hello, world!\n","stderr":"","exit":0}
+  ]
+}
