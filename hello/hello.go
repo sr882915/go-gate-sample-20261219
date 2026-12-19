@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"golang.org/x/example/hello/reverse"
 )
@@ -38,6 +39,7 @@ func usage() {
 
 var (
 	greeting    = flag.String("g", "Hello", "Greet with `greeting`")
+	upper       = flag.Bool("upper", false, "Capitalize the greeting and name")
 	reverseFlag = flag.Bool("r", false, "Greet in reverse")
 )
 
@@ -64,6 +66,10 @@ func main() {
 	}
 
 	// Run actual logic.
+	if *upper {
+		*greeting = strings.ToUpper(*greeting)
+		name = strings.ToUpper(name)
+	}
 	if *reverseFlag {
 		fmt.Printf("%s, %s!\n", reverse.String(*greeting), reverse.String(name))
 		return
