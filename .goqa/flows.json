@@ -43,6 +43,17 @@
         "."
       ],
       "expect": "Preserve Unicode invoice text and plus signs"
+    },
+    {
+      "id": "display-humanizestring",
+      "kind": "regression",
+      "module": ".",
+      "package": "example.org/invoices/reportfmt",
+      "test": "TestReportV8humanizeString",
+      "covers": [
+        "."
+      ],
+      "expect": "Split camelCase, hyphens and underscores into spaces. Lowercase the words, then capitalize just the first character of the entire sentence."
     }
   ]
 }
